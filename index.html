@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Pricing</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <header>
+            <h1>Calculadora de Pricing</h1>
+            <p>Evaluación de tasa y rentabilidad del crédito</p>
+        </header>
+
+        <main class="layout">
+
+            <!-- ENTRADAS -->
+            <section class="card">
+
+                <h2>Datos de la solicitud</h2>
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label for="fecha">Fecha Desembolso</label>
+                        <input
+                            type="date"
+                            id="fecha"
+                            name="fecha"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="monto">Monto aprobado</label>
+                        <input
+                            type="number"
+                            id="monto"
+                            value="10000"
+                            min="0"
+                            step="0.01"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cuotas">Número de cuotas</label>
+                        <input
+                            type="number"
+                            id="cuotas"
+                            value="12"
+                            min="1"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="periodo">Periodo</label>
+                        <select id="periodo">
+                            <option value="30">Mensual - 30 días</option>
+                            <option value="60">Bimestral - 60 días</option>
+                            <option value="90">Trimestral - 90 días</option>
+                            <option value="180">Semestral - 180 días</option>
+                            <option value="210">Heptamestral  - 210 días</option>
+                            <option value="360">Anual - 360 días</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tasa">Tasa de interés mensual(%)</label>
+                        <input
+                            type="number"
+                            id="tasa"
+                            value="15"
+                            min="0"
+                            step="0.01"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tipoCredito">Tipo de crédito</label>
+                        <select id="tipoCredito">
+                            <option value="">Seleccione...</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="tipoProducto">Producto</label>
+                        <select id="tipoProducto">
+                            <option value="">Seleccione...</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="subProducto">Subproducto</label>
+                        <select id="subProducto">
+                            <option value="">Seleccione...</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="Perfil">Perfil</label>
+                        <select id="Perfil">
+                            <option value="DI">Diamante</option>
+                            <option value="OR">Oro</option>
+                            <option value="PL">Plata</option>
+                            <option value="BR">Bronce</option>
+                            <option value="ND">Nuevo</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="moneda">Moneda</label>
+                        <select id="moneda">
+                            <option value="1">Soles</option>
+                            <option value="2">Dólares</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="garantia">Garantia</label>
+                        <select id="garantia">
+                            <option value="NRNOG">NRNOG</option>
+                            <option value="RNOG">RNOG</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <button id="btnCalcular">
+                    Calcular Pricing
+                </button>
+
+            </section>
+
+
+            <!-- RESULTADOS -->
+            <section class="card resultados">
+
+                <h2>Resultados</h2>
+
+                <div class="resultado-grid">
+
+                    <div class="resultado">
+                        <span>Tasa de fondeo</span>
+                        <strong id="resultadoFondeo">0.00%</strong>
+                    </div>
+
+                    <div class="resultado">
+                        <span>TEA</span>
+                        <strong id="resultadoTEA">0.00%</strong>
+                    </div>
+
+                    <div class="resultado">
+                        <span>TEM</span>
+                        <strong id="resultadoTEM">0.00%</strong>
+                    </div>
+
+                    <div class="resultado">
+                        <span>Costo financiero</span>
+                        <strong id="resultadoCostoFinanciero">0.00</strong>
+                    </div>
+
+                    <div class="resultado">
+                        <span>Costo operativo</span>
+                        <strong id="resultadoCostoOperativo">0.00</strong>
+                    </div>
+
+                    <div class="resultado">
+                        <span>Utilidad</span>
+                        <strong id="resultadoUtilidad">0.00</strong>
+                    </div>
+
+                    <div class="resultado">
+                        <span>RORAC</span>
+                        <strong id="resultadoRORAC">0.00%</strong>
+                    </div>
+
+                    <div class="resultado resultado-estado">
+                        <span>Estado</span>
+                        <strong id="resultadoEstado">-</strong>
+                    </div>
+
+                </div>
+
+            </section>
+
+        </main>
+
+
+        <!-- FLUJO -->
+        <section class="card">
+
+            <h2>Flujo de Crédito 1</h2>
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Saldo</th>
+                            <th>Capital</th>
+                            <th>Factor_FRC</th>
+                            <th>Interes</th>
+                            <th>cuota</th>
+                            <th>VP_Intereses</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="tablaFlujo1">
+                        <tr>
+                            <td colspan="6">
+                                Realice el cálculo para visualizar el flujo.
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </div>
+
+
+    <section class="card">
+
+        <h2>Flujo de Crédito 2</h2>
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Saldo</th>
+                        <th>Capital</th>
+                        <th>Factor_FRC</th>
+                        <th>Interes</th>
+                        <th>cuota</th>
+                        <th>Costo Fondeo</th>
+                        <th>Monto Encaje</th>
+                        <th>Monto_FSD</th>
+                        <th>RWA</th>
+                        <th>VP RWA</th>
+                    </tr>
+                </thead>
+
+                <tbody id="tablaFlujo2">
+                    <tr>
+                        <td colspan="6">
+                            Realice el cálculo para visualizar el flujo.
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</div>
+
+    <script type="module" src="js/app.js"></script>
+
+</body>
+</html>
+

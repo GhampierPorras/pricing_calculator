@@ -1,0 +1,51 @@
+[
+  {
+    "nNumIdeRan": 1,
+    "nRanMinimo": 0,
+    "nRanMaximo": 1,
+    "nValRatCon": 1,
+    "lEstRegist": 1
+  },
+  {
+    "nNumIdeRan": 2,
+    "nRanMinimo": 1.001,
+    "nRanMaximo": 2,
+    "nValRatCon": 1.5,
+    "lEstRegist": 1
+  },
+  {
+    "nNumIdeRan": 3,
+    "nRanMinimo": 2.001,
+    "nRanMaximo": 3,
+    "nValRatCon": 2,
+    "lEstRegist": 1
+  },
+  {
+    "nNumIdeRan": 4,
+    "nRanMinimo": 3.001,
+    "nRanMaximo": 4,
+    "nValRatCon": 2.5,
+    "lEstRegist": 1
+  },
+  {
+    "nNumIdeRan": 5,
+    "nRanMinimo": 4.001,
+    "nRanMaximo": 5,
+    "nValRatCon": 2.5,
+    "lEstRegist": 1
+  },
+  {
+    "nNumIdeRan": 6,
+    "nRanMinimo": 5.001,
+    "nRanMaximo": 6,
+    "nValRatCon": 2.5,
+    "lEstRegist": 1
+  },
+  {
+    "nNumIdeRan": 7,
+    "nRanMinimo": 6.001,
+    "nRanMaximo": 99,
+    "nValRatCon": 2.5,
+    "lEstRegist": 1
+  }
+]
