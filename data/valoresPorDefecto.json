@@ -1,0 +1,14 @@
+{
+    "fecha": "2026-01-29",
+    "fechaPrimeraCuota": "2026-02-28",
+    "monto": 1500,
+    "cuotas": 24,
+    "periodo": "30",
+    "tasa": 4.25,
+    "tipoCredito": "02",
+    "tipoProducto": "02",
+    "subProducto": "17",
+    "Perfil": "DI",
+    "moneda": "1",
+    "garantia": "NRNOG"
+}

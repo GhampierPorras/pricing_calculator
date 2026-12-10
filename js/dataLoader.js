@@ -69,6 +69,36 @@ export function cargarParametrosCostoOperativo() {
 }
 
 /**
+ * Carga el catálogo de tipos de crédito, productos y subproductos.
+ * Si el archivo no existe o es inválido, devuelve un objeto vacío.
+ * @returns {Promise<object>}
+ */
+export async function cargarCatalogo() {
+    try {
+        const data = await fetchJson("./data/catalogo.json");
+        return data && typeof data === "object" ? data : {};
+    } catch (error) {
+        console.warn("No se pudo cargar el catálogo:", error);
+        return {};
+    }
+}
+
+/**
+ * Carga los valores por defecto del formulario.
+ * Si el archivo no existe o es inválido, devuelve un objeto vacío.
+ * @returns {Promise<object>}
+ */
+export async function cargarValoresPorDefecto() {
+    try {
+        const data = await fetchJson("./data/valoresPorDefecto.json");
+        return data && typeof data === "object" ? data : {};
+    } catch (error) {
+        console.warn("No se pudieron cargar los valores por defecto:", error);
+        return {};
+    }
+}
+
+/**
  * Carga la tabla de costo de riesgo.
  * @returns {Promise<Array>}
  */

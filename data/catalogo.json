@@ -1,0 +1,46 @@
+{
+    "02": {
+        "descripcion": "Crédito Microempresa",
+        "productos": {
+            "02": {
+                "descripcion": "A cuota Fija",
+                "subproductos": {
+                    "01": "Empresarial",
+                    "02": "Credi Vip - Mype",
+                    "04": "Mi local/Taller Comercial",
+                    "14": "Crediruedas",
+                    "17": "Micro - Micro"
+                }
+            }
+        }
+    },
+
+    "13": {
+        "descripcion": "Crédito Pequeña empresa",
+        "productos": {
+            "02": {
+                "descripcion": "A cuota Fija",
+                "subproductos": {
+                    "01": "Empresarial",
+                    "02": "Credi Vip - Mype",
+                    "04": "Mi local/Taller Comercial",
+                    "14": "Crediruedas"
+                }
+            }
+        }
+    },
+
+    "03": {
+        "descripcion": "Crédito Consumo",
+        "productos": {
+            "03": {
+                "descripcion": "No revolventes",
+                "subproductos": {
+                    "01": "Personal",
+                    "04": "Credihogar",
+                    "06": "Plazo Fijo"
+                }
+            }
+        }
+    }
+}

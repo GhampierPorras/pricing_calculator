@@ -6,7 +6,9 @@ import {
     cargarTablaMantenimiento,
     cargarCostosOperativos,
     cargarParametrosCostoOperativo,
-    cargarCostoRiesgo
+    cargarCostoRiesgo,
+    cargarCatalogo,
+    cargarValoresPorDefecto
 } from "./dataLoader.js";
 import { generarCronogramaCredito } from "./cronograma.js";
 
@@ -15,7 +17,8 @@ let tablaMantenimiento = [];
 let costosOperativos = [];
 let parametrosCostoOperativo = [];
 let costoRiesgo = [];
-  
+let catalogo = {};
+
 const tipoCredito = document.getElementById("tipoCredito");
 const producto = document.getElementById("tipoProducto");
 const subProducto = document.getElementById("subProducto");
@@ -66,71 +69,25 @@ function obtenerRangoDesembolso(monto) {
 
 ///////////////////////////////////////////
 
-const catalogo = {
-    "02": {
-        descripcion: "Crédito Microempresa",
-        productos: {
-            "02": {
-                descripcion: "A cuota Fija",
-                subproductos: {
-                    "01": "Empresarial",
-                    "02": "Credi Vip - Mype",
-                    "04": "Mi local/Taller Comercial",
-                    "14": "Crediruedas",
-                    "17": "Micro - Micro"
-                }
-            }
-        }
-    },
-
-    "13": {
-        descripcion: "Crédito Pequeña empresa",
-        productos: {
-            "02": {
-                descripcion: "A cuota Fija",
-                subproductos: {
-                    "01": "Empresarial",
-                    "02": "Credi Vip - Mype",
-                    "04": "Mi local/Taller Comercial",
-                    "14": "Crediruedas"
-                }
-            }
-        }
-    },
-
-    "03": {
-        descripcion: "Crédito Consumo",
-        productos: {
-            "03": {
-                descripcion: "No revolventes",
-                subproductos: {
-                    "01": "Personal",
-                    "04": "Credihogar",
-                    "06": "Plazo Fijo"
-                }
-            }
-        }
-    }
-};
-
-
-
 // ------------------------------------------
 // EVENTOS
 // ------------------------------------------
 
 
-// Tipo Crédito
-Object.entries(catalogo).forEach(([codigo, datos]) => {
+// Tipo Crédito (se llama después de cargar data/catalogo.json)
+function llenarTiposCredito() {
 
-    tipoCredito.add(
-        new Option(
-            datos.descripcion,
-            codigo
-        )
-    );
+    Object.entries(catalogo).forEach(([codigo, datos]) => {
 
-});
+        tipoCredito.add(
+            new Option(
+                datos?.descripcion ?? codigo,
+                codigo
+            )
+        );
+
+    });
+}
 
 // Producto
 tipoCredito.addEventListener("change", () => {
@@ -166,7 +123,7 @@ producto.addEventListener("change", () => {
 
     const subproductos =
         catalogo[tipoCredito.value]
-        ?.productos[producto.value]
+        ?.productos?.[producto.value]
         ?.subproductos;
 
     Object.entries(subproductos || {})
@@ -191,14 +148,18 @@ document.addEventListener("DOMContentLoaded", async () => {
         tablaMantenimiento,
         costosOperativos,
         parametrosCostoOperativo,
-        costoRiesgo
+        costoRiesgo,
+        catalogo
     ] = await Promise.all([
         cargarCurvas(),
         cargarTablaMantenimiento(),
         cargarCostosOperativos(),
         cargarParametrosCostoOperativo(),
-        cargarCostoRiesgo()
+        cargarCostoRiesgo(),
+        cargarCatalogo()
     ]);
+
+    llenarTiposCredito();
 
     document.getElementById("fecha")
         .addEventListener("change", mostrarFondeo);
@@ -213,7 +174,63 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("cuotas")
         .addEventListener("input", mostrarFondeo);
 
+    const valoresPorDefecto = await cargarValoresPorDefecto();
+    aplicarValoresPorDefecto(valoresPorDefecto);
+    mostrarFondeo();
+
 });
+
+// ------------------------------------------
+// Valores por defecto del formulario
+// ------------------------------------------
+
+// Orden importante: tipoCredito -> tipoProducto -> subProducto,
+// porque cada uno llena las opciones del siguiente al disparar "change".
+const CAMPOS_POR_DEFECTO = [
+    "fecha",
+    "fechaPrimeraCuota",
+    "monto",
+    "cuotas",
+    "periodo",
+    "tasa",
+    "tipoCredito",
+    "tipoProducto",
+    "subProducto",
+    "Perfil",
+    "moneda",
+    "garantia"
+];
+
+function aplicarValoresPorDefecto(valores) {
+
+    CAMPOS_POR_DEFECTO.forEach(id => {
+
+        const valor = valores?.[id];
+
+        if (valor === undefined || valor === null || valor === "") {
+            return;
+        }
+
+        const campo = document.getElementById(id);
+
+        if (!campo) {
+            return;
+        }
+
+        const texto = String(valor);
+
+        if (
+            campo.tagName === "SELECT" &&
+            ![...campo.options].some(opcion => opcion.value === texto)
+        ) {
+            console.warn(`Valor por defecto no válido para "${id}":`, texto);
+            return;
+        }
+
+        campo.value = texto;
+        campo.dispatchEvent(new Event("change"));
+    });
+}
 
 // ------------------------------------------
 // Funciones auxiliares
@@ -353,12 +370,12 @@ function obtenerTasaFondeo(datos) {
     console.log("FSD:", FSD);
 
 
-    const tasaFondeoAnual = Math.pow(
+    const tasaFondeo = Math.pow(
         1 + valorFondeo,
         datos.diasPeriodo / 360
     ) - 1;
 
-    console.log("tasaFondeoAnual:", tasaFondeoAnual);
+    console.log("tasaFondeoMensual:", tasaFondeo);
 
     const tasaFondeoDiaria = Math.pow(
         1 + valorFondeo,
@@ -394,8 +411,8 @@ function obtenerTasaFondeo(datos) {
     console.log("tasaFSDMes:", tasaFSDMes);
 
     return {
-        tasaFondeoAnual,
-        tasaFondeoMes: tasaFondeoAnual,
+        tasaFondeoAnual: valorFondeo,
+        tasaFondeoMes: tasaFondeo,
         tasaFondeoDiaria,
     
         tasaEncaje,
@@ -1164,7 +1181,17 @@ document
                     moneda:
                         document.getElementById(
                             "moneda"
-                        ).value
+                        ).value,
+
+                    fechaDesembolso:
+                        document.getElementById(
+                            "fecha"
+                        ).value,
+
+                    fechaPrimeraCuota:
+                        document.getElementById(
+                            "fechaPrimeraCuota"
+                        ).value,
                 };
 
 
@@ -1202,7 +1229,7 @@ document
                 generarCronogramaCredito(
                     datos,
                     flujoCredito.TED,
-                    flujoCredito.TEM
+                    fondeo.tasaFondeoAnual
                 );
             
             mostrarFlujo(cronograma);
