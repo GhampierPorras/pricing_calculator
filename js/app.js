@@ -996,7 +996,9 @@ function mostrarFlujo(flujo) {
 
             fila.innerHTML = `
 
-            <td>${formatoNumero(item.saldo)}</td>
+            <td>${item.cuota}</td>
+            <td>${item.fechaPago}</td>
+            <td>${formatoNumero(item.saldo)}</td>   
             <td>${formatoNumero(item.capital)}</td>
             <td>${formatoNumero(item.frc)}</td>
             <td>${formatoNumero(item.interes)}</td>
