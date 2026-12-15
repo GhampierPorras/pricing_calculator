@@ -1,0 +1,66 @@
+{
+  "name": "calculadora-pricing",
+  "productName": "Calculadora de Pricing",
+  "version": "1.0.0",
+  "description": "Calculadora de pricing de créditos (aplicación de escritorio)",
+  "private": true,
+  "main": "electron/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --win --dir",
+    "dist": "electron-builder --win"
+  },
+  "build": {
+    "appId": "pe.demo.calculadora-pricing",
+    "productName": "Calculadora de Pricing",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "styles.css",
+      "js/**/*",
+      "data/**/*",
+      "img/**/*",
+      "fonts/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Calculadora de Pricing",
+      "installerLanguages": [
+        "es_ES"
+      ],
+      "language": "3082",
+      "artifactName": "Calculadora-de-Pricing-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Calculadora-de-Pricing-Portable-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}

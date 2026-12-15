@@ -1,7 +1,7 @@
 {
     "fecha": "2026-01-29",
     "fechaPrimeraCuota": "2026-02-28",
-    "monto": 1500,
+    "monto": 1500.00,
     "cuotas": 24,
     "periodo": "30",
     "tasa": 4.25,
