@@ -8,9 +8,12 @@ import {
     cargarParametrosCostoOperativo,
     cargarCostoRiesgo,
     cargarCatalogo,
-    cargarValoresPorDefecto
+    cargarValoresPorDefecto,
+    cargarUtilidadObjetivo
 } from "./dataLoader.js";
 import { generarCronogramaCredito } from "./cronograma.js";
+import { generarCronogramaCredito2 } from "./cronograma_2.js";
+
 
 let curvasMap = new Map();
 let tablaMantenimiento = [];
@@ -18,6 +21,7 @@ let costosOperativos = [];
 let parametrosCostoOperativo = [];
 let costoRiesgo = [];
 let catalogo = {};
+let utilidadObjetivoData = [];
 
 const tipoCredito = document.getElementById("tipoCredito");
 const producto = document.getElementById("tipoProducto");
@@ -149,14 +153,16 @@ document.addEventListener("DOMContentLoaded", async () => {
         costosOperativos,
         parametrosCostoOperativo,
         costoRiesgo,
-        catalogo
+        catalogo,
+        utilidadObjetivoData
     ] = await Promise.all([
         cargarCurvas(),
         cargarTablaMantenimiento(),
         cargarCostosOperativos(),
         cargarParametrosCostoOperativo(),
         cargarCostoRiesgo(),
-        cargarCatalogo()
+        cargarCatalogo(),
+        cargarUtilidadObjetivo(),
     ]);
 
     llenarTiposCredito();
@@ -257,7 +263,7 @@ function formatoPorcentaje(valor) {
 
 // ------------------------------------------
 // Obtener tasa de fondeo
-// Equivalente a ObtenerValorFondeo()
+// Equivalente a obtenerValoresParaTasaFondeo()
 // ------------------------------------------
 
 function obtenerPeriodo(fecha) {
@@ -273,7 +279,7 @@ function obtenerCurva(periodo, moneda) {
     return curvasMap.get(`${periodo}_${moneda}`);
 }
 
-function obtenerValorFondeo(datos) {
+function obtenerValoresParaTasaFondeo(datos) {
 
     const fecha = document.getElementById("fecha").value;
     const moneda = Number(
@@ -321,24 +327,12 @@ function obtenerValorFondeo(datos) {
         valorFondeo
     );
 
-    //const tasaEncaje = Number(curva.nValTasEnc)/100;
-        
-    //console.log(
-    //    "Valor Encaje:",
-    //     tasaEncaje
-    //);
-
     return{
-        valorFondeo,
+        tasaFondeoAnual: valorFondeo,
         tasaEncaje : Number(curva.nValTasEnc)/100,
         FSD : Number(curva.nValTasFon)/100,
         plazoTotalDias,
-        //tasaEncaje
     };
-        
-   
-    //tasaEncaje
-    //};
 }
 
 
@@ -350,49 +344,42 @@ function obtenerValorFondeo(datos) {
 function obtenerTasaFondeo(datos) {
 
     const resultado =
-    obtenerValorFondeo(datos);
+    obtenerValoresParaTasaFondeo(datos);
 
     if (!resultado) {
         return null;
     }
 
-    const valorFondeo =
-    resultado.valorFondeo;
+    //TASA FONDEO ANUAL
+    const tasaFondeoAnual = resultado.tasaFondeoAnual;
+    const tasaEncaje = resultado.tasaEncaje;
+    const FSD = resultado.FSD;
 
-    const tasaEncaje =
-    resultado.tasaEncaje;
-
-    const FSD =
-    resultado.FSD;
-
-    console.log("valorFondeo:", valorFondeo);
+    console.log("tasaFondeoAnual:", tasaFondeoAnual);
     console.log("tasaEncaje:", tasaEncaje);
     console.log("FSD:", FSD);
 
-
-    const tasaFondeo = Math.pow(
-        1 + valorFondeo,
+    const tasaFondeoMensual = Math.pow(
+        1 + tasaFondeoAnual,
         datos.diasPeriodo / 360
     ) - 1;
 
-    console.log("tasaFondeoMensual:", tasaFondeo);
+    console.log("tasaFondeoMensual:", tasaFondeoMensual);
 
     const tasaFondeoDiaria = Math.pow(
-        1 + valorFondeo,
+        1 + tasaFondeoAnual,
         1 / 360
     ) - 1;
     console.log("tasaFondeoDiaria:", tasaFondeoDiaria);
 
 
     //Encaje Anual
-    const tasaEncajeAnual = valorFondeo/(1-tasaEncaje)-valorFondeo;
+    const tasaEncajeAnual = tasaFondeoAnual/(1-tasaEncaje)-tasaFondeoAnual;
     console.log("tasaEncajeAnual:", tasaEncajeAnual);
 
     // FSD Anual
-    const FSDanual = valorFondeo/(1-FSD)-valorFondeo;
+    const FSDanual = tasaFondeoAnual/(1-FSD)-tasaFondeoAnual;
     console.log("FSDanual:", FSDanual);
-    //console.log(
-    //"tasaEncaje:",tasaEncaje);
 
     //Encaje Mes
     const tasaEncajeMes =
@@ -411,10 +398,10 @@ function obtenerTasaFondeo(datos) {
     console.log("tasaFSDMes:", tasaFSDMes);
 
     return {
-        tasaFondeoAnual: valorFondeo,
-        tasaFondeoMes: tasaFondeo,
+        tasaFondeoAnual,
+        tasaFondeoMensual,
         tasaFondeoDiaria,
-    
+
         tasaEncaje,
         FSD,
         FSDanual,
@@ -465,208 +452,53 @@ function mostrarFondeo() {
 // Calcular Flujo de Fondeo
 // ------------------------------------------
 
-function calcularFlujoFondeo(datos, fondeo) {
+function calcularFlujoFondeo(cronograma2) {
 
-    const flujo = [];
-
-    let capitalCredito = datos.monto;
-
-    let numeroDiasAnterior = 0;
-
-    let sumaFRC = 0;
-
-    for (
-        let i = 1;
-        i <= datos.cuotas;
-        i++
-    ) {
-
-        const diasAcumulados =
-            i * datos.diasPeriodo;
-
-
-        const FRC =
-            1 /
-            Math.pow(
-                1 + fondeo.tasaFondeoDiaria,
-                diasAcumulados
-            );
-
-
-        const interesCredito =
-            capitalCredito *
-            (
-                Math.pow(
-                    1 + fondeo.tasaFondeoMes,
-                    datos.diasPeriodo / datos.diasPeriodo
-                ) - 1
-            );
-
-
-        sumaFRC += FRC;
-
-
-        flujo.push({
-
-            cuota: i,
-
-            dias: datos.diasPeriodo,
-
-            diasAcumulados,
-
-            FRC,
-
-            interes: interesCredito,
-
-            capital: 0,
-
-            saldo: 0,
-
-            montoEncaje: 0,
-
-            montoFSD: 0,
-
-            RWA: 0,
-
-            valorPresenteRWA: 0,
-
-            montoFondeo: 0
-        });
-
-        numeroDiasAnterior =
-            diasAcumulados;
-    }
-
-
-    // Segunda pasada para calcular
-    // capital y demás componentes.
-
-    capitalCredito = datos.monto;
-
-    let sumaTotalEncaje = 0;
-    let sumaTotalFSD = 0;
     let sumaTotalFondeo = 0;
-    let sumaConsumoCapital = 0;
-
-
-    for (const item of flujo) {
-
-        const cuota =
-            datos.monto / sumaFRC;
-
-
-        const capital =
-            cuota - item.interes;
-
-
-        item.cuota = cuota;
-
-        item.capital = capital;
-
-
-        const montoEncaje =
-            capitalCredito *
-            (
-                Math.pow(
-                    1 + fondeo.tasaEncajeMes,
-                    item.dias / datos.diasPeriodo
-                ) - 1
-            );
-
-
-        const montoFSD =
-            capitalCredito *
-            (
-                Math.pow(
-                    1 + fondeo.tasaFSDMes,
-                    item.dias / datos.diasPeriodo
-                ) - 1
-            );
-
-
-        const RWA =
-            capitalCredito *
-            fondeo.tasaRetornoCapital;
-
-
-        const valorPresenteRWA =
-            RWA /
-            Math.pow(
-                1 + fondeo.tasaFondeoMes,
-                item.diasAcumulados / 360
-            );
-
-
-        const montoFondeo =
-            item.interes /
-            Math.pow(
-                1 + fondeo.tasaFondeoAnual,
-                item.diasAcumulados / 360
-            );
-
-
-        capitalCredito -= capital;
-
-
-        item.saldo = capitalCredito;
-
-        item.montoEncaje = montoEncaje;
-
-        item.montoFSD = montoFSD;
-
-        item.RWA = RWA;
-
-        item.valorPresenteRWA =
-            valorPresenteRWA;
-
-        item.montoFondeo =
-            montoFondeo;
-
-
-        sumaTotalEncaje += montoEncaje;
-
-        sumaTotalFSD += montoFSD;
-
-        sumaTotalFondeo += montoFondeo;
-
-        sumaConsumoCapital +=
-            valorPresenteRWA;
+    let sumaTotalFSD = 0;
+    let sumaTotalEncaje = 0;
+    let sumaTotalVPRWA = 0;
+   
+    for (const item of cronograma2) {
+   
+     sumaTotalFondeo += item.costoFondeo;
+   
+     sumaTotalFSD += item.MontoFSD;
+   
+     sumaTotalEncaje += item.montoEncaje;
+   
+     sumaTotalVPRWA += item.VPRWA;
+   
     }
-
-
+   
     const costoFinanciero =
-        sumaTotalEncaje +
-        sumaTotalFSD +
-        sumaTotalFondeo;
+     sumaTotalFondeo +
+     sumaTotalFSD +
+     sumaTotalEncaje;
 
-
-    const factorConsumoCapital =
-        0.1 *
-        sumaConsumoCapital /
-        12;
-
-
+    
+    const consumoCapital =
+     sumaTotalVPRWA * 
+     (0.10 / 12 )
+   
+    console.log("Suma Fondeo:", sumaTotalFondeo);
+    console.log("Suma FSD:", sumaTotalFSD);
+    console.log("Suma Encaje:", sumaTotalEncaje);
+    console.log("Suma VPRWA:", sumaTotalVPRWA);
+    console.log("Costo Financiero:", costoFinanciero);
+   
     return {
+     sumaTotalFondeo,
+     sumaTotalFSD,
+     sumaTotalEncaje,
+     sumaTotalVPRWA,
+     costoFinanciero,
+     consumoCapital 
 
-        flujo,
 
-        sumaFRC,
-
-        sumaTotalEncaje,
-
-        sumaTotalFSD,
-
-        sumaTotalFondeo,
-
-        sumaConsumoCapital,
-
-        costoFinanciero,
-
-        factorConsumoCapital
     };
-}
-
-
+   
+   }
 // ------------------------------------------
 // Calcular flujo de crédito
 // ------------------------------------------
@@ -824,6 +656,8 @@ function calcularFlujoCredito(
 
         costoOperativo,
 
+        CostoOperativoTotal,
+
         DifMontoRango,
 
         totalRango,
@@ -870,7 +704,105 @@ function calcularCostoRiesgo (datos){
     
 }
 
+// ------------------------------------------
+// OBTENER UTILIDAD OBJETIVO
+// ------------------------------------------
 
+function obtenerUtilidadObjetivo(datos) {
+
+    const zonaCredito = 29;
+   
+    const codTipoCredito =
+     document.getElementById("tipoCredito").value;
+   
+    const codProducto =
+     document.getElementById("tipoProducto").value;
+   
+    const codSubProducto =
+     document.getElementById("subProducto").value;
+   
+    const codGarantia =
+     document.getElementById("garantia").value;
+   
+    const rango =
+     obtenerRangoDesembolso(datos.monto);
+   
+    if (!rango) {
+     throw new Error(
+      "No se encontró rango de desembolso"
+     );
+    }
+   
+    if (!Array.isArray(utilidadObjetivoData) ||
+        utilidadObjetivoData.length === 0) {
+     throw new Error(
+      "La tabla de utilidad objetivo está vacía"
+     );
+    }
+   
+    // Buscar registros que coincidan
+    const coincidencias = utilidadObjetivoData.filter(item =>
+   
+     Number(item.nCodZonCre) === zonaCredito &&
+   
+     Number(item.cCodTipCre) === Number(codTipoCredito) &&
+   
+     Number(item.cCodProduc) === Number(codProducto) &&
+   
+     Number(item.cCodSubPro) === Number(codSubProducto) &&
+   
+     String(item.cCodGarAnt).trim() ===
+     String(codGarantia).trim() &&
+   
+     String(item.cCodRanDes).trim() ===
+     String(rango.cCodRanDes).trim() &&
+   
+     Number(item.lEstRegist) === 1
+   
+    );
+   
+    console.log("=== BÚSQUEDA UTILIDAD OBJETIVO ===");
+   
+    console.log("Zona:", zonaCredito);
+    console.log("Tipo crédito:", codTipoCredito);
+    console.log("Producto:", codProducto);
+    console.log("Subproducto:", codSubProducto);
+    console.log("Garantía:", codGarantia);
+    console.log("Rango:", rango.cCodRanDes);
+   
+    console.log(
+     "Coincidencias encontradas:",
+     coincidencias.length
+    );
+   
+    if (coincidencias.length === 0) {
+     throw new Error(
+      "No se encontró utilidad objetivo para los parámetros seleccionados"
+     );
+    }
+   
+    if (coincidencias.length > 1) {
+     throw new Error(
+      "Se encontraron varias utilidades objetivo para la misma combinación"
+     );
+    }
+   
+    const utilidadObjetivo =
+     Number(coincidencias[0].nRentabCre);
+   
+    if (!Number.isFinite(utilidadObjetivo)) {
+     throw new Error(
+      "La utilidad objetivo encontrada no es válida"
+     );
+    }
+   
+    console.log(
+     "UTILIDAD OBJETIVO:",
+     utilidadObjetivo
+    );
+   
+    return utilidadObjetivo;
+   }
 
 
 // ------------------------------------------
@@ -879,94 +811,82 @@ function calcularCostoRiesgo (datos){
 
 function calcularResultados(
     datos,
-    fondeo,
+    flujoFondeo,
     flujoCredito,
-    riesgo
-) {
-
+    riesgo,
+    cronograma
+   ) {
+   
     const costoFinanciero =
-        fondeo.costoFinanciero;
-
-
-    // Valor provisional.
-    // Luego lo reemplazaremos por
-    // el cálculo exacto de tu C#.
-
+     flujoFondeo.costoFinanciero;
+    
+    console.log("//costoFinanciero", costoFinanciero)
+   
     const costoOperativo =
-    flujoCredito.costoOperativo.nCosRanFin;
-
+     flujoCredito.CostoOperativoTotal;
+     console.log("//costoOperativo", costoOperativo)
 
     const costoRiesgo =
-        riesgo.costoRiesgo;
-
-
-    const costoTotal =
-        costoFinanciero +
-        costoOperativo +
-        costoRiesgo;
-
-
+     riesgo.costoRiesgo;
+   
     const ingresoFinanciero =
-        flujoCredito.sumaIntereses;
-
-
+     cronograma.reduce(
+      (suma, item) => suma + item.vpInteres,
+      0
+     );
+     console.log("//ingresoFinanciero", ingresoFinanciero)
+    
+   
     const utilidad =
-        ingresoFinanciero -
-        costoTotal;
-
-
+     ingresoFinanciero -
+     costoFinanciero -
+     costoOperativo -
+     costoRiesgo;
+     console.log("//utilidad", utilidad)  
+    
+   
     const consumoCapital =
-        fondeo.factorConsumoCapital;
+     flujoFondeo.consumoCapital;
+     console.log("//consumoCapital", consumoCapital) 
 
-
-    let RORAC = 0;
-
-    if (consumoCapital > 0) {
-
-        RORAC =
-            utilidad /
-            consumoCapital;
-    }
-
+    const rentabilidadOperativa =
+     consumoCapital > 0
+      ? utilidad / (consumoCapital * 10)
+      : 0;
+    
+    console.log("//rentabilidadOperativa", rentabilidadOperativa)
 
     const utilidadObjetivo =
-        0.10;
+     obtenerUtilidadObjetivo(datos);
+    
+    console.log("//utilidadObjetivo", utilidadObjetivo)
 
-
+    const RORAC =
+     consumoCapital > 0
+      ? utilidad / consumoCapital
+      : 0;
+   
     const diferencia =
-        RORAC -
-        utilidadObjetivo;
-
-
+     rentabilidadOperativa - utilidadObjetivo;
+     console.log("//diferencia", diferencia)
+   
     const aprobado =
-        diferencia > 0;
-
-
+     diferencia >= 0;
+   
     return {
-
-        costoFinanciero,
-
-        costoOperativo,
-
-        costoRiesgo,
-
-        costoTotal,
-
-        ingresoFinanciero,
-
-        utilidad,
-
-        consumoCapital,
-
-        RORAC,
-
-        utilidadObjetivo,
-
-        diferencia,
-
-        aprobado
+     costoFinanciero,
+     costoOperativo,
+     costoRiesgo,
+     ingresoFinanciero,
+     utilidad,
+     consumoCapital,
+     rentabilidadOperativa,
+     utilidadObjetivo,
+     RORAC,
+     diferencia,
+     aprobado
     };
-}
+   }
 
 
 // ------------------------------------------
@@ -1006,28 +926,57 @@ function mostrarFlujo(flujo) {
             <td>${formatoNumero(item.vpInteres)}</td>
             
             `;
-        // fila.innerHTML = `
 
-        //     <td>${item.Saldo}</td>
 
-        //     <td>${item.Capital}</td>
+        tabla.appendChild(fila);
+    });
+}
 
-        //     <td>${formatoNumero(item.Factor_FRC)}</td>
+function mostrarFlujo2(flujo) {
 
-        //     <td>${formatoNumero(item.Interes)}</td>
+    console.log(
+        "mostrarFlujo",
+        flujo.length
+    );
+    
+    const tabla =
+        document.getElementById(
+            "tablaFlujo2"
+        );
 
-        //     <td>${formatoNumero(item.cuota)}</td>
 
-        //     <td>${formatoNumero(item.Costo_Fondeo)}</td> 
+    tabla.innerHTML = "";
 
-        //     <td>${formatoNumero(item.Monto_Encaje)}</td> 
 
-        //     <td>${formatoNumero(item.Monto_FSD)}</td> 
+    flujo.forEach(item => {
 
-        //     <td>${formatoNumero(item.RWA)}</td> 
+        const fila =
+            document.createElement("tr");
 
-        //     <td>${formatoNumero(item.VP_RWA)}</td> 
-        // `;
+        fila.innerHTML = `
+
+            <td>${item.cuota}</td>
+
+            <td>${item.fechaPago}</td>
+
+            <td>${formatoNumero(item.saldo)}</td>   
+
+            <td>${formatoNumero(item.capital)}</td>
+
+            <td>${formatoNumero(item.frc)}</td>
+
+            <td>${formatoNumero(item.interes)}</td>
+
+            <td>${formatoNumero(item.cuotaTotal)}</td>
+
+            <td>${formatoNumero(item.costoFondeo)}</td> 
+
+            <td>${formatoNumero(item.montoEncaje)}</td> 
+
+            <td>${formatoNumero(item.MontoFSD)}</td> 
+
+            <td>${formatoNumero(item.VPRWA)}</td> 
+        `;
 
 
         tabla.appendChild(fila);
@@ -1213,29 +1162,47 @@ document
                 }
 
 
-                const fondeo =
-                obtenerTasaFondeo(datos);
-            
-            const flujoFondeo =
-                calcularFlujoFondeo(
-                    datos,
-                    fondeo
-                );
-            
+            // 1. Obtener tasas de fondeo
+            const fondeo =
+            obtenerTasaFondeo(datos);
+
+            if (!fondeo) {
+            throw new Error("No se encontraron tasas de fondeo");
+            }
+
+            // 2. Calcular flujo del crédito
             const flujoCredito =
-                calcularFlujoCredito(
-                    datos
-                );
-            
+            calcularFlujoCredito(datos);
+
+            // 3. Generar cronograma activo
             const cronograma =
-                generarCronogramaCredito(
-                    datos,
-                    flujoCredito.TED,
-                    fondeo.tasaFondeoAnual
-                );
-            
+            generarCronogramaCredito(
+            datos,
+            flujoCredito.TED,
+            fondeo.tasaFondeoAnual
+            );
+
+            // 4. Generar cronograma pasivo
+            const cronograma2 =
+            generarCronogramaCredito2(
+            datos,
+            fondeo.tasaFondeoDiaria,
+            fondeo.tasaFondeoAnual,
+            fondeo.tasaEncajeMes,
+            fondeo.tasaFSDMes
+            );
+
+            // 5. Calcular costos financieros
+            const flujoFondeo =
+            calcularFlujoFondeo(cronograma2);
+
+            // 6. Mostrar cronogramas
             mostrarFlujo(cronograma);
-            console.log("cronograma:", cronograma);
+            mostrarFlujo2(cronograma2);
+
+            console.log("Cronograma activo 1:", cronograma);
+            console.log("Cronograma pasivo 2:", cronograma2);
+            console.log("Flujo fondeo:", flujoFondeo);
             
             const riesgo =
                 calcularCostoRiesgo(datos);
@@ -1243,9 +1210,10 @@ document
             const resultados =
                 calcularResultados(
                     datos,
-                    fondeo,
+                    flujoFondeo,
                     flujoCredito,
-                    riesgo
+                    riesgo,
+                    cronograma
                 );
             
             mostrarResultados(
@@ -1268,4 +1236,5 @@ document
 
 
     console.log("JS cargado correctamente");
+
 

@@ -49,7 +49,7 @@ export async function cargarCurvas() {
  * @returns {Promise<Array>}
  */
 export function cargarTablaMantenimiento() {
-    return cargarListaJson("./data/tabla_mantenimiento.json", "tabla mantenimiento:");
+    return cargarListaJson("./data/tablaMantenimiento.json", "tabla mantenimiento:");
 }
 
 /**
@@ -105,3 +105,14 @@ export async function cargarValoresPorDefecto() {
 export function cargarCostoRiesgo() {
     return cargarListaJson("./data/costoRiesgo.json", "Costo Riesgo:");
 }
+
+/**
+ * Carga la tabla de utilidad objetivo.
+ * @returns {Promise<Array>}
+ */
+ export function cargarUtilidadObjetivo() {
+    return cargarListaJson(
+     "./data/UtilidadObjetivo.json",
+     "Utilidad Objetivo:"
+    );
+   }
